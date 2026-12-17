@@ -1,0 +1,23 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# node
+node_modules/
+.next/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# misc
+*.log
+pgdata/
