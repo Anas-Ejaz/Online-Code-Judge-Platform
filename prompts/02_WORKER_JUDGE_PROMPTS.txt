@@ -1,0 +1,71 @@
+##############################################################################
+# WORKER + SANDBOX PROMPTS (Person A) - THE HARDEST PART. DO THIS BEFORE ANY UI.
+# Paste the CONTEXT BLOCK first. Do not build the frontend until W6 passes.
+##############################################################################
+
+# ---- W1: Design only (no code) ----  branch: step-3-design
+>>> PROMPT START
+Do NOT write code yet. Design the worker and runner:
+1. How it picks jobs (FOR UPDATE SKIP LOCKED), marks running, handles retries and stuck jobs.
+2. How it runs one disposable container per test case, passes input via stdin, collects stdout, stderr, exit code, time, memory.
+3. List EVERY Docker flag for isolation and, for each, what attack it prevents.
+4. How the worker reaches Docker safely (docker socket proxy limited to container create/start/wait/remove) and the risk I must document in my report.
+5. Where hidden tests live (DB + worker memory only) and how output is compared OUTSIDE the sandbox.
+End with a folder layout for worker/.
+<<< PROMPT END
+
+# ---- W2: Sandbox images ----  branch: step-3-images
+>>> PROMPT START
+Write Dockerfiles in sandbox-images/ for python (3.12 slim), gcc/g++ (compile + run), and later java (JDK 21). Each: non-root user, no extra tools (no curl, no pip installs at runtime), WORKDIR /work. Give build commands tagging them judge-sandbox-python, judge-sandbox-cpp, judge-sandbox-java, and a compose "sandbox-images" service (profile: build) that builds them.
+<<< PROMPT END
+
+# ---- W3: Runner for Python + C++ ----  branch: step-3-runner
+>>> PROMPT START
+Implement worker/runner/sandbox.py using the docker Python SDK.
+Function run_in_sandbox(language, code, stdin, limits) -> RunResult(stdout, stderr, exit_code, time_ms, memory_kb, timed_out, oom, output_truncated).
+Container settings: network_mode="none", read_only=True, cap_drop=["ALL"], security_opt=["no-new-privileges"], pids_limit, mem_limit, memswap_limit equal to mem_limit, nano_cpus, user="nobody" (or 65534), tmpfs {"/work": "size=64m,exec"}, wall-clock timeout that kills and REMOVES the container (in a finally block). Cap stdout at 1 MB. Compile C++ in a separate step with its own timeout; compile errors return CE with the compiler message (trimmed). Code is copied into the container via archive/put_archive or stdin, never by mounting host folders. No test files are mounted.
+Add a small integration test that runs hello world in Python and C++.
+<<< PROMPT END
+# CHECK each flag yourself in the generated code. Chatbots often forget one.
+
+# ---- W4: Comparators + verdicts ----
+>>> PROMPT START
+Implement worker/runner/compare.py and verdicts.py.
+Comparators: exact, ignore trailing whitespace, token-by-token, float tolerance (abs/rel epsilon).
+Verdict mapping: AC, WA, CE, RE (non-zero exit / signal), TLE, MLE, OLE, IE (Internal Error: Docker failure, never blamed on the student).
+Write unit tests for every comparator mode and every verdict, including edge cases (empty output, CRLF, extra blank lines, "1e-6" floats, NaN).
+<<< PROMPT END
+
+# ---- W5: Worker loop ----
+>>> PROMPT START
+Implement worker/worker_loop.py with SQLAlchemy:
+- configurable WORKER_CONCURRENCY
+- claim a job with SELECT ... FOR UPDATE SKIP LOCKED (status queued -> running, set locked_at)
+- load ALL test cases (including hidden) from DB, run each in a fresh container, compare in the worker, write submission_results and final verdict
+- retry up to 2 times on Internal Error
+- recover stuck 'running' jobs whose locked_at is older than a timeout
+- graceful shutdown; no lost jobs on restart
+- also handle special "reference validation" submissions from the teacher API
+Add worker service to docker-compose.yml (depends_on db healthy; docker access only through the socket proxy service). Give me the proxy service config too.
+Here are my models and runner: [PASTE FILES]
+<<< PROMPT END
+
+# ---- W6: MALICIOUS SUBMISSION TESTS (must pass before any UI) ----  branch: step-3-malicious
+>>> PROMPT START
+Write pytest tests with real malicious programs in Python AND C++:
+1. infinite loop -> TLE
+2. fork bomb -> contained (RE/pids limit), host unaffected
+3. memory bomb -> MLE
+4. print endless output -> OLE
+5. read /etc/passwd and environment variables -> no secrets visible, nothing from host
+6. network request (socket/curl) -> fails
+7. write to the filesystem / fill the disk -> fails or limited to tmpfs
+8. try to read the Docker socket or other test files -> not present
+After each attack, assert the worker still processes the next normal submission correctly and no sandbox containers are left running (docker ps check).
+<<< PROMPT END
+# CHECK: ALL pass. Then run SECURITY REVIEW PROMPT on sandbox.py. Screenshot the passing tests for your demo.
+
+# ---- W7: Java (only after Python + C++ work) ----
+>>> PROMPT START
+Add Java support to the runner: compile with javac in a separate step, run with `java -Xmx` memory flag matching the limit, class name Main, same Docker limits. Add hello-world, CE, TLE and memory tests. Here is my sandbox.py: [PASTE FILE]
+<<< PROMPT END

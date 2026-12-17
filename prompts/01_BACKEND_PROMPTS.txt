@@ -1,0 +1,108 @@
+##############################################################################
+# BACKEND PROMPTS (Person A) - FastAPI, SQLAlchemy, Alembic, Postgres
+# Paste the CONTEXT BLOCK from 00_START_HERE.txt first in every new chat.
+##############################################################################
+
+# ---- B1: Backend skeleton + Docker ----  branch: step-2-backend-skeleton
+>>> PROMPT START
+Plan first, then wait for "go". Create the FastAPI backend skeleton:
+- backend/app/main.py with a /health endpoint
+- backend/app/config.py using pydantic-settings reading env vars (DATABASE_URL built from POSTGRES_* vars, SECRET_KEY, SMTP_*, AI_*)
+- backend/app/db.py (SQLAlchemy engine + session dependency)
+- backend/requirements.txt (pinned versions)
+- backend/Dockerfile (python slim, non-root user)
+- the docker-compose.yml `backend` service (depends_on db healthy, port 8000, env from .env)
+Folders: app/api, app/models, app/schemas, app/services, tests.
+Here is my current docker-compose.yml: [PASTE FILE]
+<<< PROMPT END
+# CHECK: docker compose up --build -> http://localhost:8000/health returns ok.
+
+# ---- B2: Database models ----  branch: step-2-models
+>>> PROMPT START
+Explain the table relationships briefly first (5-8 lines), then wait for "go".
+Then write SQLAlchemy 2 models (one file per table group in backend/app/models/) for:
+users (role enum admin/teacher/student, password_hash, is_active, email_verified, failed_logins, locked_until),
+problems (title, statement_md, time_limit_ms, memory_limit_mb, marks, comparison_mode, status draft/published, created_by, reference_solution, reference_language),
+problem_starter_code (problem_id, language, code),
+test_cases (problem_id, input, expected_output, is_hidden, weight),
+tests (timed sets: title, access_code_hash, open_at, close_at, duration_min, allowed_languages, submission_limit, scoring_mode, results_released),
+test_problems (test_id, problem_id, marks, order),
+test_participants (test_id, student_id, started_at),
+submissions (user_id, problem_id, test_id, language, code, status queued/running/finished, verdict, attempts, locked_at, created_at),
+submission_results (submission_id, test_case_id, verdict, time_ms, memory_kb, stdout_snippet),
+ai_reviews (submission_id, model, prompt_version, raw_response, score, assessment, confidence, available),
+email_log (to_email, template, status, error, attempts, created_at),
+audit_log (actor_id, action, target, created_at),
+settings (key, value).
+Add sensible indexes (submissions status+created_at). Use UUID or int ids consistently.
+<<< PROMPT END
+
+# ---- B3: Alembic migration ----
+>>> PROMPT START
+Set up Alembic in backend/ (alembic.ini, env.py reading DATABASE_URL from app.config, importing all models). Give me the commands to generate and run the first migration inside docker compose, and make the backend container run `alembic upgrade head` on start. Here are my models: [PASTE MODEL FILES]
+<<< PROMPT END
+# CHECK: docker compose up -> tables exist (docker compose exec db psql -U judge -c "\dt").
+
+# ---- B4: Auth ----  branch: step-2-auth
+>>> PROMPT START
+Implement auth in FastAPI:
+- password hashing with argon2 (passlib or argon2-cffi)
+- POST /auth/login sets a JWT in an httpOnly, SameSite=Lax cookie; POST /auth/logout; GET /auth/me
+- login rate limit + lockout after 5 failed attempts (use users.failed_logins / locked_until)
+- dependency get_current_user and require_role("teacher", "admin") usable on any route
+- never reveal whether the email or the password was wrong
+Add pytest tests: each role allowed/denied on a sample route per role, wrong password, lockout, expired token.
+Here are my models and config: [PASTE FILES]
+<<< PROMPT END
+# CHECK: student gets 403 on a teacher route. Run SECURITY REVIEW PROMPT on this.
+
+# ---- B5: Seed script ----
+>>> PROMPT START
+Write backend/app/seed.py runnable as:
+  docker compose run --rm backend python -m app.seed --essentials
+  docker compose run --rm backend python -m app.seed --demo
+Essentials: admin from ADMIN_EMAIL / ADMIN_PASSWORD env vars (refuse to run if unset when APP_ENV=production) plus default settings.
+Demo: 2 teachers, 10 students, 5 sample problems each with 2 public + 3 hidden tests and a working reference solution (python), 1 sample test. Passwords come from an env var DEMO_PASSWORD, never hard-coded.
+Must be idempotent: running twice creates no duplicates (upsert by email/title).
+Here are my models: [PASTE FILES]
+<<< PROMPT END
+# CHECK: run it twice, row counts stay the same.
+
+# ---- B6: Admin APIs ----  branch: step-4-admin-api
+>>> PROMPT START
+Admin-only APIs (require_role admin): user CRUD, activate/deactivate, reset password, CSV student import (columns name,email; validate rows, report errors per row, generate temporary passwords, queue welcome email later), view audit_log, edit settings. Write audit_log entries for each action. Pydantic schemas never return password_hash. Add pytest tests incl. a teacher/student being denied.
+Here are my auth deps and models: [PASTE FILES]
+<<< PROMPT END
+
+# ---- B7: Teacher problem APIs ----
+>>> PROMPT START
+Teacher APIs (teacher/admin): CRUD for problems (Markdown statement, limits, marks, starter code per language, comparison mode, draft/published), public and hidden test cases CRUD, bulk upload of test cases (zip of in/out files, JSON, CSV), reference solution upload. A teacher can only edit their own problems; admin can edit all.
+Publishing must be BLOCKED unless the reference solution passes every test case through the real engine: for now create a service function `validate_reference(problem_id)` that inserts a special submission and waits for the worker (we build the worker separately); return a clear error listing which test failed.
+[PASTE auth deps + models]
+<<< PROMPT END
+
+# ---- B8: Tests (timed sets) APIs ----
+>>> PROMPT START
+Teacher APIs for tests: create/edit a test with chosen problems, open/close time, duration, allowed languages, submission limit, scoring mode, access code (store hashed), optional password, student assignment (by list or class CSV). Student APIs: join with access code, list my tests, start test (server stores started_at), server-driven remaining time endpoint. Reject actions outside open/close window and after duration. Add tests for time-window rules.
+[PASTE models + deps]
+<<< PROMPT END
+
+# ---- B9: Student schemas + LEAK TEST (very important) ----  branch: step-4-leak-test
+>>> PROMPT START
+Create separate Pydantic response schemas for students under backend/app/schemas/student.py that never include hidden test case input/output, reference solutions, other students' code, or access code hashes. Student endpoints must use ONLY these schemas.
+Then write the hidden-test-case LEAK TEST: seed a hidden case with a unique marker string like HIDDEN_MARKER_9f3a, call EVERY student-accessible endpoint (problems, tests, submissions, results, error responses, failed-hidden-test results) and assert the marker never appears in any response body or headers.
+[PASTE routes + schemas]
+<<< PROMPT END
+# CHECK: test fails if you deliberately return hidden data. Then it passes.
+
+# ---- B10: Submit / run APIs ----
+>>> PROMPT START
+Student APIs:
+- POST /run: public tests plus optional custom input, returns result when done
+- POST /submit: all tests, creates a queued submission, returns id immediately
+- GET /submissions/{id}: status queued/running/finished; for failed hidden tests show only verdict and count ("14 of 20 passed"), never the data
+Rules: only one in-progress submission per student per problem, rate limits for run and submit (e.g. 10/min), max code size, allowed languages per test, reject after test closes, a student can only read their own submissions.
+Add tests for each rule.
+[PASTE models + student schemas]
+<<< PROMPT END
+# CHECK: run SECURITY REVIEW PROMPT, then re-run the leak test.
