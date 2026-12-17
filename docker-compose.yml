@@ -29,7 +29,25 @@ services:
       retries: 5
 
   # ---- Added in later steps (leave commented for now) ----
-  # backend:   (Step 2)  FastAPI app
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   # worker:    (Step 3)  judge worker + runner
   # frontend:  (Step 5)  Next.js app
 
