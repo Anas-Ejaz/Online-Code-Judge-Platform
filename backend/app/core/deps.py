@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from fastapi import Depends, HTTPException, Request, status
 from jwt import PyJWTError
 from sqlalchemy.orm import Session
@@ -5,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.core.security import decode_access_token
 from app.db.session import get_db
+from app.models.enums import UserRole
 from app.models.user import User
 
 
@@ -38,3 +41,22 @@ def get_current_user(
         )
 
     return user
+
+
+def require_role(*roles: UserRole | str) -> Callable[[User], User]:
+    """Build a FastAPI dependency that enforces membership in one of the allowed roles."""
+    if not roles:
+        raise ValueError("At least one role must be specified.")
+    allowed_roles = {UserRole(role) for role in roles}
+
+    def _role_dependency(
+        current_user: User = Depends(get_current_user),
+    ) -> User:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions",
+            )
+        return current_user
+
+    return _role_dependency
