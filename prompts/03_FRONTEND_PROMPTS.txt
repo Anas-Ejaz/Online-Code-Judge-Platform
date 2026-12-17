@@ -1,0 +1,68 @@
+##############################################################################
+# FRONTEND PROMPTS (Person B) - Next.js + Tailwind + Monaco
+# Paste the CONTEXT BLOCK first. Backend API runs at http://localhost:8000.
+# Ask Muse for the API list if you do not know it: paste your FastAPI routes.
+##############################################################################
+
+# ---- F1: Scaffold ----  branch: step-5-frontend-skeleton
+>>> PROMPT START
+Give me the exact commands to create a Next.js (App Router, TypeScript, Tailwind) app in frontend/ and then the files for:
+- frontend/Dockerfile (multi-stage, runs as non-root)
+- the compose `frontend` service (port 3000, env NEXT_PUBLIC_API_URL)
+- lib/api.ts: a fetch wrapper with credentials: "include", JSON errors, typed helpers
+- a simple layout with navbar that shows links by role
+Here is my docker-compose.yml: [PASTE FILE]
+<<< PROMPT END
+
+# ---- F2: Login + role guards ----
+>>> PROMPT START
+Build the login page and auth handling: login form calling POST /auth/login (cookie based), GET /auth/me on load, logout button, a useAuth context, route guards (redirect to /login if not logged in, show 403 page if wrong role), and role-based home redirects (admin -> /admin, teacher -> /teacher, student -> /student). Show friendly error messages and a loading state. Note the frontend is only for UX; the server enforces access.
+Here are my auth endpoints: [PASTE ROUTES]
+<<< PROMPT END
+
+# ---- F3: Admin pages ----
+>>> PROMPT START
+Admin pages: user table with search and role filter, create/edit user form, activate/deactivate, reset password, CSV student import with a preview and per-row error list, audit log table, settings form. Tailwind, accessible forms, loading and error states.
+Here are my admin endpoints: [PASTE ROUTES + SCHEMAS]
+<<< PROMPT END
+
+# ---- F4: Teacher problem pages ----
+>>> PROMPT START
+Teacher pages: problems list (status badges), create/edit problem form with a Markdown editor + live preview, limits, marks, comparison mode, starter code per language (Monaco), public/hidden test case manager (add/edit/delete, bulk upload with progress, hidden tests clearly marked), reference solution upload, and a Publish button that shows the engine's validation result (which test failed).
+Here are my teacher endpoints: [PASTE ROUTES + SCHEMAS]
+<<< PROMPT END
+
+# ---- F5: Teacher test (timed set) pages ----
+>>> PROMPT START
+Teacher pages to create a timed test: pick problems, open/close time, duration, allowed languages, submission limit, scoring mode, access code, assign students. Plus a submissions view (filter by student/problem/verdict, see code, rejudge button), AI review panel, score override with feedback, release results button, and standings table.
+Here are my endpoints: [PASTE ROUTES + SCHEMAS]
+<<< PROMPT END
+
+# ---- F6: Student dashboard + join ----
+>>> PROMPT START
+Student pages: my tests list, "join with access code" form, test lobby showing time window, and a Start button. Show clear messages for not-open-yet, closed, and wrong code.
+Here are my endpoints: [PASTE ROUTES + SCHEMAS]
+<<< PROMPT END
+
+# ---- F7: Solve page (the main screen) ----
+>>> PROMPT START
+Build the solve page: split layout. Left: problem list with status icons + Markdown statement + public examples. Right: Monaco editor with language selector that loads starter code, Run and Submit buttons, custom input box, output panel.
+Behaviour: Run (public tests + custom input) and Submit (all tests); poll GET /submissions/{id} every 1-2s until finished (stop polling when finished, back off on errors); show verdict and, for failed hidden tests, only "14 of 20 passed" (never data); disable buttons while a submission is in progress; show friendly rate limit messages.
+Here are my endpoints: [PASTE ROUTES + STUDENT SCHEMAS]
+<<< PROMPT END
+
+# ---- F8: Timer, autosave, auto-submit ----
+>>> PROMPT START
+Add to the solve page: a countdown driven by the SERVER (fetch remaining time every 30s and on focus, do not trust the client clock), autosave per problem+language (debounced 2s, restore on reload), a warning at 5 and 1 minute, and auto-submit when time ends. Show a saved/saving indicator. Here is my current solve page: [PASTE FILE]
+<<< PROMPT END
+
+# ---- F9: Results + standings (student) ----
+>>> PROMPT START
+Student results page: shown only after the teacher releases results. Show per problem: verdict, test score, AI feedback summary, teacher feedback, final score; plus standings if enabled. Before release show "Results not released yet".
+Here are my endpoints: [PASTE ROUTES]
+<<< PROMPT END
+
+# ---- F10: Frontend polish + checks ----
+>>> PROMPT START
+Review my frontend for: missing loading/error states, accessibility (labels, focus, keyboard), mobile layout, and any place that could display hidden test data or other users' info. List problems only with file and fix. [PASTE FILES]
+<<< PROMPT END
