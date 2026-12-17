@@ -1,6 +1,22 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-app = FastAPI(title="Online Code Judge API")
+from app.config import get_settings
+from app.routers.auth import router as auth_router
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Validate required startup configuration before serving requests."""
+    settings = get_settings()
+    settings.validate_production_settings()
+    yield
+
+
+app = FastAPI(title="Online Code Judge API", lifespan=lifespan)
+app.include_router(auth_router)
 
 
 @app.get("/health")
