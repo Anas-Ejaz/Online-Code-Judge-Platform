@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     # Admin seed
     admin_email: str | None = None
     admin_password: str | None = None
+    demo_password: str | None = None
 
     # Email
     smtp_host: str = "mailpit"
