@@ -31,7 +31,18 @@ services:
   # ---- Added in later steps (leave commented for now) ----
   # backend:   (Step 2)  FastAPI app
   # worker:    (Step 3)  judge worker + runner
-  # frontend:  (Step 5)  Next.js app
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    # depends_on: [backend]   <- uncomment in Step 2 when backend exists
 
 volumes:
   pgdata:
