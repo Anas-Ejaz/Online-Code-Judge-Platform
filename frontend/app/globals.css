@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  --color-canvas: #ecedea;
+  --color-card: #f6f7f4;
+  --color-ink: #0d0f0c;
+  --color-muted: #6c7169;
+  --color-line: #d6d9d2;
+  --color-lime: #bff23f;
+  --color-night: #12150f;
+}
+
+/* Fluid type scale — everything is vw, no px/rem/em.
+   Mobile values first, desktop values take over from 768px. */
+:root {
+  --fs-micro: 2.3vw;
+  --fs-small: 3vw;
+  --fs-body: 3.5vw;
+  --fs-lead: 4.2vw;
+  --fs-h3: 4.2vw;
+  --fs-h2: 10.5vw;
+  --fs-stat: 8.5vw;
+  --fs-hero: 19vw;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --fs-micro: 0.66vw;
+    --fs-small: 0.78vw;
+    --fs-body: 0.9vw;
+    --fs-lead: 1.1vw;
+    --fs-h3: 1.02vw;
+    --fs-h2: 4.6vw;
+    --fs-stat: 3.2vw;
+    --fs-hero: 8.6vw;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--color-lime);
+  color: var(--color-ink);
+}
+
+/* Small uppercase mono label used above every section */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 1.4vw;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.22vw;
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  .eyebrow {
+    gap: 0.6vw;
+    letter-spacing: 0.14vw;
+  }
+}
+
+/* ---------- Photos ---------- */
+
+.photo {
+  filter: grayscale(1) contrast(1.08) brightness(0.96);
+  transition: transform 0.9s ease, filter 0.6s ease;
+}
+
+.photo-wrap:hover .photo {
+  filter: grayscale(0.65) contrast(1.04);
+  transform: scale(1.035);
+}
+
+/* Outlined display wordmark in the footer */
+.wordmark {
+  color: transparent;
+  -webkit-text-stroke: 0.12vw var(--color-line);
+  paint-order: stroke fill;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes float-glow {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.75; }
+  50% { transform: translateY(-1.2vw) scale(1.06); opacity: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(2.4vw); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.animate-marquee { animation: marquee 28s linear infinite; }
+.marquee:hover .animate-marquee { animation-play-state: paused; }
+.animate-float-glow { animation: float-glow 6s ease-in-out infinite; }
+.animate-pulse-dot { animation: pulse-dot 1.1s ease-in-out infinite; }
+.rise { animation: rise 0.7s ease both; }
+
+/* ---------- FAQ accordion ---------- */
+
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq details[open] .faq-plus {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-marquee,
+  .animate-float-glow,
+  .animate-pulse-dot,
+  .rise { animation: none; }
+}
+
+
+@theme {
+  --color-coal: #17120f;
+  --color-ember: #fa5d0a;
+  --color-paper: #fafaf9;
+  --color-edge: #eceae7;
+}
