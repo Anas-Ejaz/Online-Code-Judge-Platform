@@ -6,7 +6,7 @@ export const USE_MOCK_AUTH = true;
 export const MOCK_USERS: User[] = [
   { id: 1, email: "shaaf@example.com", full_name: "Shaaf", role: "student" },
   { id: 2, email: "anas@example.com", full_name: "Anas", role: "teacher" },
-  { id: 3, email: "fateh@example.com", full_name: "Fateh", role: "admin" },
+  { id: 3, email: "admin@example.com", full_name: "Admin Bhai", role: "admin" },
 ];
 
 export const NEXT_TEST = { title: "Arrays and Hashing", teacher: "Anas", starts: "Fri 18 Dec, 10:00", minutes: 60 };
