@@ -3,15 +3,34 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { ClipboardList, LayoutDashboard, LogOut, Menu, Trophy } from "lucide-react";
+import { BookOpen, ClipboardList, LayoutDashboard, LogOut, Menu, ScrollText, Settings, Trophy, Upload, Users, type LucideIcon } from "lucide-react";
 import { HOME, useAuth } from "@/components/role-provider";
 import { LogoMark } from "@/components/logo";
+import type { Role } from "@/lib/api";
 import { lato } from "@/lib/fonts";
 
-const STUDENT_LINKS = [
-  { href: "/student/tests", label: "My tests", Icon: ClipboardList },
-  { href: "/student/results", label: "Results", Icon: Trophy },
-];
+interface NavLink { href: string; label: string; Icon: LucideIcon }
+
+const LINKS: Record<Role, NavLink[]> = {
+  student: [
+    { href: "/student", label: "Dashboard", Icon: LayoutDashboard },
+    { href: "/student/tests", label: "My tests", Icon: ClipboardList },
+    { href: "/student/results", label: "Results", Icon: Trophy },
+  ],
+  teacher: [
+    { href: "/teacher", label: "Dashboard", Icon: LayoutDashboard },
+    { href: "/teacher/problems", label: "Problems", Icon: BookOpen },
+    { href: "/teacher/tests", label: "Tests", Icon: ClipboardList },
+  ],
+  admin: [
+    { href: "/admin", label: "Dashboard", Icon: LayoutDashboard },
+    { href: "/admin/users", label: "Users", Icon: Users },
+    { href: "/admin/import", label: "Import students", Icon: Upload },
+    { href: "/admin/audit", label: "Audit log", Icon: ScrollText },
+    { href: "/admin/settings", label: "Settings", Icon: Settings },
+  ],
+};
+
 const ITEM = "group flex items-center gap-3 rounded-full border p-1.5 transition-all duration-200 hover:translate-x-1";
 const CHIP = "flex size-9 items-center justify-center rounded-full transition-colors group-hover:bg-lime group-hover:text-coal";
 
@@ -29,10 +48,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const home = HOME[user.role];
   const allowed = pathname === home || pathname.startsWith(`${home}/`);
-  const links = [
-    { href: home, label: "Dashboard", Icon: LayoutDashboard },
-    ...(user.role === "student" ? STUDENT_LINKS : []),
-  ];
 
   return (
     <div className={`${lato.className} flex min-h-screen flex-col bg-gradient-to-b from-coal from-60% to-[#4f6b1c] text-coal md:h-screen md:flex-row`}>
@@ -40,15 +55,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Menu size={20} /> Menu
       </button>
 
-      <aside className={`${open ? "flex" : "hidden"} shrink-0 text-white md:flex`}>
-        <div className="flex w-16 flex-col items-center bg-white/10 py-4">
-          <span className="flex size-11 items-center justify-center rounded-full bg-white text-coal">
-            <LogoMark className="size-6" />
-          </span>
-        </div>
-        <nav aria-label="Main" className="flex w-56 flex-col gap-2 p-3">
-          <p className="px-3 py-3 text-lg font-black">Code Judge</p>
-          {links.map(({ href, label, Icon }) => {
+      <aside className={`${open ? "flex" : "hidden"} shrink-0 text-white md:flex md:w-60`}>
+        <nav aria-label="Main" className="flex w-full flex-col gap-2 p-3">
+          <div className="flex items-center gap-3 px-2 py-3">
+            <span className="flex size-10 items-center justify-center rounded-full bg-white text-coal">
+              <LogoMark className="size-6" />
+            </span>
+            <span className="text-lg font-black">Code Judge</span>
+          </div>
+
+          {LINKS[user.role].map(({ href, label, Icon }) => {
             const active = href === home ? pathname === home : pathname.startsWith(href);
             return (
               <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
@@ -58,6 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+
           <p className="mt-auto border-t border-white/15 px-3 pt-4 font-bold">{user.full_name}</p>
           <button onClick={() => void logout()} className={`${ITEM} border-white/20 hover:bg-white/10`}>
             <span className={CHIP}><LogOut size={18} /></span>
